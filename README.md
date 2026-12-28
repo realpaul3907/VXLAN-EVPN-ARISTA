@@ -142,6 +142,43 @@ flowchart TB
     class V1,V2 data
     class VXLAN transport
 ```
+### Multi-Site EVPN DCI Architecture
+
+```mermaid
+flowchart LR
+
+    subgraph DC1["DATA CENTER 1 | AS 65001"]
+        direction TB
+        H1["Host-1<br/>172.16.10.1"]
+        L1["Site1-Leaf<br/>VTEP: 10.255.11.11"]
+        B1["Site1-BGW<br/>VTEP: 10.255.11.12"]
+
+        H1 ---|"VLAN 10"| L1
+        L1 ---|"OSPF Underlay"| B1
+    end
+
+    subgraph DC2["DATA CENTER 2 | AS 65002"]
+        direction TB
+        B2["Site2-BGW<br/>VTEP: 10.255.22.12"]
+        L2["Site2-Leaf<br/>VTEP: 10.255.22.11"]
+        H2["Host-2<br/>172.16.20.2"]
+        SLAX["Slax Linux<br/>172.16.10.3"]
+
+        B2 ---|"OSPF Underlay"| L2
+        L2 ---|"VLAN 20"| H2
+        L2 ---|"VLAN 10"| SLAX
+    end
+
+    B1 ===|"DCI<br/>eBGP EVPN + IPv4"| B2
+
+    classDef leaf fill:#dcfce7,stroke:#16a34a,color:#166534
+    classDef bgw fill:#f3e8ff,stroke:#9333ea,color:#6b21a8
+    classDef host fill:#fef3c7,stroke:#d97706,color:#92400e
+
+    class L1,L2 leaf
+    class B1,B2 bgw
+    class H1,H2,SLAX host
+```
 
 ## 🧪 Completed Labs
 
