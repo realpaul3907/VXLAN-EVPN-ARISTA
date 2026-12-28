@@ -1,36 +1,153 @@
+<div align="center">
 
-# BGP EVPN-VXLAN Hands-On Lab Series (Arista vEOS)
+# 🌐 Arista BGP EVPN-VXLAN Labs
 
-A complete, end-to-end engineering lab series built on **EVE-NG** using **Arista vEOS (`4.29.2F`)**, covering modern data center fabric architecture from single-site VXLAN overlays to multi-site Data Center Interconnect (DCI).
+### Enterprise Data Center Networking | EVE-NG | Arista vEOS
 
----
+**A hands-on journey through modern Data Center Fabric technologies.**
 
-## Repository Structure
-* **[01-Single-Site-EVPN-VXLAN](./01-Single-Site-EVPN-VXLAN/)** — 2-Spine, 3-Leaf fabric (`AS 65000`) featuring OSPF underlay, iBGP EVPN Route Reflectors, Peer-Linkless Active-Active Multihoming (ESI), Distributed Anycast Gateway, Symmetric IRB (`L3 VNI 50000`), and External Type-5 Prefix routing.
-* **[02-Multi-Site-EVPN-DCI](./02-Multi-Site-EVPN-DCI/)** — Dual-fabric DCI connecting **Site-1 (`AS 65001`)** and **Site-2 (`AS 65002`)** across Border Gateways with stretched Layer 2 (`VNI 10010`) and inter-VLAN Layer 3 Symmetric IRB (`VNI 50000`).
+![Platform](https://img.shields.io/badge/Platform-EVE--NG-blue?style=for-the-badge)
+![Network OS](https://img.shields.io/badge/Network_OS-Arista_vEOS-green?style=for-the-badge)
+![BGP](https://img.shields.io/badge/Overlay-BGP_EVPN-purple?style=for-the-badge)
+![VXLAN](https://img.shields.io/badge/Data_Plane-VXLAN-orange?style=for-the-badge)
 
----
-
-## BGP EVPN Route Types Quick Reference
-
-| Route Type | Name | Purpose in Fabric |
-| :--- | :--- | :--- |
-| **Type-1** | Ethernet Auto-Discovery (A-D) | **Aliasing** (ECMP load-balancing across multihomed VTEPs) & **Mass Withdrawal** |
-| **Type-2** | MAC / IP Advertisement | Advertises endpoint MACs and `/32` host IPs (`redistribute learned`) |
-| **Type-3** | Inclusive Multicast (IMET) | Builds VXLAN Head-End Replication (BUM) flood lists per VNI |
-| **Type-4** | Ethernet Segment (ES) | Discovers shared-ESI peers and runs **Designated Forwarder (DF)** election |
-| **Type-5** | IP Prefix Route | Advertises external or internal IP subnets (`/24`, `0.0.0.0/0`) across VRFs |
+![Labs](https://img.shields.io/badge/Completed_Labs-2-brightgreen?style=flat-square)
+![Status](https://img.shields.io/badge/Project-Active_Development-blue?style=flat-square)
 
 ---
 
-## Essential Verification Commands (Arista EOS)
-```eos
-show ip ospf neighbor                           # Verify underlay adjacencies
-show bgp evpn summary                           # Verify EVPN control-plane sessions
-show bgp evpn                                   # View all Type-1 through Type-5 EVPN routes
-show bgp evpn instance                          # Verify Designated Forwarder (DF) election
-show vxlan address-table                        # Verify hardware VTEP & ECMP next-hops
-show vxlan flood vtep                           # Verify BUM flood list per VNI
-show ip route vrf PROD                          # Verify L3 VNI 50000 & router-mac routes
+**[🏠 Overview](#-project-overview)** •
+**[🧪 Labs](#-completed-labs)** •
+**[🌐 Architecture](#-architecture-overview)** •
+**[📖 EVPN Routes](#-evpn-route-types)** •
+**[🔧 Verification](#-verification-commands)** •
+**[🚀 Roadmap](#-future-lab-roadmap)**
+
+</div>
+
+---
+
+## 📌 Project Overview
+
+This repository documents hands-on **BGP EVPN-VXLAN** lab deployments using **Arista vEOS** running on **EVE-NG**.
+
+The objective is to design, configure, verify, and troubleshoot modern data center networks using real-world networking concepts.
+
+### 🎯 Learning Objectives
+
+- Build scalable Spine-Leaf architectures.
+- Deploy OSPF underlay routing.
+- Configure BGP EVPN overlay control planes.
+- Implement VXLAN Layer 2 and Layer 3 overlays.
+- Deploy Distributed Anycast Gateways.
+- Configure Symmetric Integrated Routing and Bridging (IRB).
+- Implement EVPN Ethernet Segment Multihoming.
+- Extend VXLAN fabrics across multiple data centers.
+- Troubleshoot BGP EVPN route advertisements and VTEP reachability.
+
+---
+
+## 🖥️ Lab Environment
+
+| Component | Details |
+|---|---|
+| Virtualization Platform | EVE-NG |
+| Network Operating System | Arista vEOS 4.29.2F |
+| Virtual Switches | 5 |
+| RAM per Switch | 2048 MB |
+| End Hosts | 2 × VPCS |
+| Linux Endpoint | Slax Linux |
+| Underlay Protocol | OSPF |
+| Overlay Protocol | BGP EVPN |
+| Encapsulation | VXLAN UDP 4789 |
+| Tenant VRF | PROD |
+
+---
+
+### Single-Site EVPN-VXLAN Architecture
+
+```mermaid
+flowchart TB
+
+    subgraph CONTROL["BGP EVPN Control Plane | AS 65000"]
+        direction LR
+        S1["Spine-1<br/>Route Reflector"]
+        S2["Spine-2<br/>Route Reflector"]
+    end
+
+    subgraph FABRIC["VXLAN Fabric"]
+        direction LR
+        L1["Leaf-1<br/>VTEP: 10.255.1.11"]
+        L2["Leaf-2<br/>VTEP: 10.255.1.12"]
+        L3["Leaf-3<br/>VTEP: 10.255.1.13"]
+    end
+
+    subgraph HOSTS["Connected Endpoints"]
+        direction LR
+        H1["Host-1<br/>VLAN 10"]
+        H2["Host-2<br/>VLAN 20"]
+        SLAX["Slax Linux<br/>VLAN 10"]
+    end
+
+    S1 -.->|"iBGP EVPN"| L1
+    S1 -.-> L2
+    S1 -.-> L3
+
+    S2 -.->|"iBGP EVPN"| L1
+    S2 -.-> L2
+    S2 -.-> L3
+
+    L1 --- H1
+    L2 --- H2
+    L2 ===|"ESI Multihoming"| SLAX
+    L3 ===|"ESI Multihoming"| SLAX
+
+    classDef spine fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef leaf fill:#dcfce7,stroke:#16a34a,color:#166534
+    classDef host fill:#fef3c7,stroke:#d97706,color:#92400e
+
+    class S1,S2 spine
+    class L1,L2,L3 leaf
+    class H1,H2,SLAX host
+```
+### BGP EVPN Control Plane vs VXLAN Data Plane
+
+```mermaid
+flowchart TB
+
+    subgraph CP["CONTROL PLANE | BGP EVPN"]
+        direction LR
+        RR["Spine Route Reflectors"]
+        EVPN["EVPN Route Exchange<br/>Types 1, 2, 3, 4, 5"]
+
+        RR --> EVPN
+    end
+
+    subgraph DP["DATA PLANE | VXLAN"]
+        direction LR
+        V1["Leaf-1 VTEP"]
+        VXLAN["VXLAN Encapsulation<br/>UDP 4789"]
+        V2["Leaf-2 / Leaf-3 VTEPs"]
+
+        V1 --> VXLAN --> V2
+    end
+
+    EVPN -.->|"Provides Remote Reachability"| VXLAN
+
+    classDef control fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef data fill:#dcfce7,stroke:#16a34a,color:#166534
+    classDef transport fill:#fef3c7,stroke:#d97706,color:#92400e
+
+    class RR,EVPN control
+    class V1,V2 data
+    class VXLAN transport
 ```
 
+## 🧪 Completed Labs
+
+| Lab | Architecture | Technologies | Status |
+|---|---|---|---|
+| [01 - Single-Site EVPN-VXLAN](./01-Single-Site-EVPN-VXLAN/) | Spine-Leaf Fabric | OSPF, iBGP EVPN, VXLAN, ESI Multihoming, Symmetric IRB | ✅ Completed |
+| [02 - Multi-Site EVPN DCI](./02-Multi-Site-EVPN-DCI/) | Multi-Site Data Center Interconnect | eBGP EVPN, Border Gateways, L2 Stretch, L3 Routing | ✅ Completed |
+
+###
