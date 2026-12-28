@@ -21,7 +21,55 @@
 * **VLAN 20 (`APP-SERVERS`):** L2 VNI `10020` | RD `<RID>:10020` | RT `65000:10020` | Anycast GW `172.16.20.254/24`
 * **Tenant `vrf PROD`:** L3 VNI `50000` | RD `<RID>:50000` | RT `65000:50000` | Virtual MAC `00:1c:73:00:00:99`
 
----
+## Network Topology
+
+```mermaid
+flowchart LR
+
+    subgraph SITE1["SITE 1 | AS 65001"]
+        direction TB
+
+        S1["Site1-Spine<br/>Route Reflector<br/>Lo0: 10.255.1.1"]
+
+        B1["Site1-BGW<br/>Border Gateway<br/>Lo0: 10.255.1.12<br/>VTEP: 10.255.11.12"]
+
+        L1["Site1-Leaf<br/>Lo0: 10.255.1.11<br/>VTEP: 10.255.11.11"]
+
+        H1["Host-1<br/>172.16.10.1/24<br/>VLAN 10"]
+
+        S1 ---|"OSPF /31"| B1
+        S1 ---|"OSPF /31"| L1
+        L1 ---|"Ethernet3"| H1
+    end
+
+    subgraph SITE2["SITE 2 | AS 65002"]
+        direction TB
+
+        B2["Site2-BGW<br/>Border Gateway + RR<br/>Lo0: 10.255.2.12<br/>VTEP: 10.255.22.12"]
+
+        L2["Site2-Leaf<br/>Lo0: 10.255.2.11<br/>VTEP: 10.255.22.11"]
+
+        H2["Host-2<br/>172.16.20.2/24<br/>VLAN 20"]
+
+        SLAX["Slax Linux<br/>172.16.10.3/24<br/>VLAN 10"]
+
+        B2 ---|"OSPF /31"| L2
+        L2 ---|"Ethernet3"| H2
+        L2 ---|"Ethernet4"| SLAX
+    end
+
+    B1 ===|"DCI<br/>eBGP EVPN + IPv4"| B2
+
+    classDef spine fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef leaf fill:#dcfce7,stroke:#16a34a,color:#166534
+    classDef bgw fill:#f3e8ff,stroke:#9333ea,color:#6b21a8
+    classDef host fill:#fef3c7,stroke:#d97706,color:#92400e
+
+    class S1 spine
+    class L1,L2 leaf
+    class B1,B2 bgw
+    class H1,H2,SLAX host
+```
 
 ## 3. Key Multi-Site DCI Design Lessons Learned
 1. **Underlay VTEP Reachability (`address-family ipv4` + `redistribute ospf`/`bgp`):**

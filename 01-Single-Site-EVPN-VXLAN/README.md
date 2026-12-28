@@ -21,6 +21,57 @@
 * **VLAN 20 (`APP-SERVERS`):** L2 VNI `10020` | RD `<RID>:10020` | RT `65000:10020` | Anycast GW `172.16.20.254/24`
 * **Tenant `vrf PROD`:** L3 VNI `50000` | RD `<RID>:50000` | RT `65000:50000` | Virtual MAC `00:1c:73:00:00:99`
 
+## Network Topology
+
+```mermaid
+flowchart TB
+
+    subgraph FABRIC["Single-Site EVPN-VXLAN Fabric | AS 65000"]
+        direction TB
+
+        subgraph SPINES["Spine Layer | iBGP EVPN Route Reflectors"]
+            direction LR
+            S1["Spine-1<br/>Lo0: 10.255.0.1<br/>BGP RR"]
+            S2["Spine-2<br/>Lo0: 10.255.0.2<br/>BGP RR"]
+        end
+
+        subgraph LEAVES["Leaf Layer | VXLAN VTEPs"]
+            direction LR
+            L1["Leaf-1<br/>Lo0: 10.255.0.11<br/>VTEP: 10.255.1.11"]
+            L2["Leaf-2<br/>Lo0: 10.255.0.12<br/>VTEP: 10.255.1.12<br/>ESI DF"]
+            L3["Leaf-3<br/>Lo0: 10.255.0.13<br/>VTEP: 10.255.1.13<br/>ESI Non-DF"]
+        end
+
+        S1 ---|"OSPF /31"| L1
+        S1 ---|"OSPF /31"| L2
+        S1 ---|"OSPF /31"| L3
+
+        S2 ---|"OSPF /31"| L1
+        S2 ---|"OSPF /31"| L2
+        S2 ---|"OSPF /31"| L3
+    end
+
+    subgraph ENDPOINTS["Connected Endpoints"]
+        direction LR
+        H1["Host-1<br/>172.16.10.1/24<br/>VLAN 10"]
+        H2["Host-2<br/>172.16.20.2/24<br/>VLAN 20"]
+        SLAX["Slax Linux<br/>bond0: 172.16.10.3/24<br/>VLAN 10"]
+    end
+
+    L1 ---|"Ethernet3"| H1
+    L2 ---|"Ethernet3"| H2
+
+    L2 ===|"Port-Channel3<br/>ESI Multihoming"| SLAX
+    L3 ===|"Port-Channel3<br/>ESI Multihoming"| SLAX
+
+    classDef spine fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef leaf fill:#dcfce7,stroke:#16a34a,color:#166534
+    classDef host fill:#fef3c7,stroke:#d97706,color:#92400e
+
+    class S1,S2 spine
+    class L1,L2,L3 leaf
+    class H1,H2,SLAX host
+```
 ---
 
 ## 3. Core Concepts Mastered
