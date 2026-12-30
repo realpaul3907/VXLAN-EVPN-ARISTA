@@ -561,3 +561,247 @@ ip link set ens3 up
 ip addr add 172.16.10.3/24 dev ens3
 ip route add 172.16.20.0/24 via 172.16.10.254 dev ens3
 ```
+---
+
+## 🔧 Multi-Site EVPN-VXLAN DCI Troubleshooting
+
+### Overview
+
+During the Multi-Site EVPN-VXLAN deployment, the eBGP EVPN sessions between Site1-BGW and Site2-BGW were established.
+
+However, remote endpoint routes were initially unusable because the underlay could not resolve the remote VTEP next-hop addresses.
+
+After restoring Layer 3 connectivity, Layer 2 stretching across the DCI still required additional VXLAN forwarding configuration.
+
+Two key fixes resolved these issues.
+
+---
+
+### 1. Remote VTEP Loopback Reachability
+
+#### Problem
+
+Both sites operated independent OSPF underlay domains.
+
+The EVPN sessions between Border Gateways used:
+
+```eos
+neighbor 10.255.2.12 next-hop-unchanged
+```
+
+This preserved the original leaf VTEP next-hop address in EVPN advertisements.
+
+For example:
+
+```text
+Site1-Leaf VTEP: 10.255.11.11/32
+Site2-Leaf VTEP: 10.255.22.11/32
+```
+
+Because these loopbacks were not initially reachable across the DCI underlay, remote EVPN next-hop resolution failed.
+
+#### Resolution
+
+The required VTEP loopback routes were exchanged using IPv4 eBGP across the DCI.
+
+The received routes were then redistributed into each site's OSPF underlay.
+
+##### Site1-BGW
+
+Relevant BGP configuration:
+
+```eos
+router bgp 65001
+   address-family ipv4
+      neighbor 10.99.0.1 activate
+      network 10.255.11.11/32
+      network 10.255.11.12/32
+```
+
+OSPF redistribution:
+
+```eos
+router ospf 1
+   redistribute bgp
+```
+
+##### Site2-BGW
+
+Relevant BGP configuration:
+
+```eos
+router bgp 65002
+   address-family ipv4
+      neighbor 10.99.0.0 activate
+      network 10.255.22.11/32
+      network 10.255.22.12/32
+```
+
+OSPF redistribution:
+
+```eos
+router ospf 1
+   redistribute bgp
+```
+
+> **Important:** The BGP `network` statements require matching routes to exist in the local routing table. In production, route redistribution should be controlled using appropriate filtering policies.
+
+#### Verification
+
+On Site1-Leaf:
+
+```eos
+show ip route 10.255.22.11
+ping 10.255.22.11 source 10.255.11.11
+```
+
+On Site2-Leaf:
+
+```eos
+show ip route 10.255.11.11
+ping 10.255.11.11 source 10.255.22.11
+```
+
+EVPN verification:
+
+```eos
+show bgp evpn summary
+show bgp evpn route-type mac-ip
+show bgp evpn route-type ip-prefix
+show ip route vrf PROD
+```
+
+#### Result
+
+The remote VTEP loopbacks became reachable through the underlay.
+
+This allowed EVPN next-hop resolution and restored inter-site Layer 3 connectivity.
+
+---
+
+### 2. VXLAN-to-VXLAN Layer 2 Bridging
+
+#### Problem
+
+After restoring remote VTEP reachability, inter-site Layer 3 routing worked successfully.
+
+However, Layer 2 stretching between Host-1 and Slax Linux remained unsuccessful.
+
+Both endpoints belonged to VLAN 10:
+
+| Endpoint | Site | IP Address | VLAN |
+|---|---|---|---|
+| Host-1 | Site 1 | 172.16.10.1/24 | 10 |
+| Slax Linux | Site 2 | 172.16.10.3/24 | 10 |
+
+The Border Gateways needed to forward Layer 2 traffic received from one VXLAN VTEP toward another VTEP.
+
+#### Resolution
+
+Enabled VXLAN-to-VXLAN bridging on both Border Gateways.
+
+##### Site1-BGW
+
+```eos
+interface Vxlan1
+   vxlan bridging vtep-to-vtep
+```
+
+##### Site2-BGW
+
+```eos
+interface Vxlan1
+   vxlan bridging vtep-to-vtep
+```
+
+#### Verification
+
+```eos
+show interfaces Vxlan1
+show vxlan vtep
+show vxlan address-table
+show vxlan counters software
+```
+
+Connectivity test from Host-1:
+
+```text
+VPCS> ping 172.16.10.3
+
+84 bytes from 172.16.10.3 icmp_seq=1 ttl=64
+84 bytes from 172.16.10.3 icmp_seq=2 ttl=64
+```
+
+#### Result
+
+Layer 2 connectivity across the DCI was restored.
+
+Traffic between Host-1 and Slax Linux successfully traversed VNI 10010.
+
+---
+
+## ✅ Final Connectivity Verification
+
+### Test 1: Layer 2 Stretch
+
+**Source:** Host-1  
+**Destination:** Slax Linux  
+**VLAN:** 10  
+**L2 VNI:** 10010
+
+```text
+Source: 172.16.10.1
+Destination: 172.16.10.3
+
+Ping: Successful
+TTL: 64
+```
+
+The observed TTL is consistent with Layer 2 bridging without an additional IP routing hop.
+
+### Test 2: Inter-Site Layer 3 Routing
+
+**Source:** Host-1  
+**Destination:** Host-2  
+**Tenant VRF:** PROD  
+**L3 VNI:** 50000
+
+```text
+Source: 172.16.10.1
+Destination: 172.16.20.2
+
+Ping: Successful
+TTL: 62
+```
+
+The result is consistent with Layer 3 forwarding through the EVPN-VXLAN fabric using symmetric IRB.
+
+---
+
+## 🧠 Key Lessons Learned
+
+| Issue | Root Cause | Resolution |
+|---|---|---|
+| Remote EVPN next-hop unreachable | Missing remote VTEP `/32` underlay routes | Exchange VTEP loopbacks using IPv4 eBGP and redistribute into OSPF |
+| Inter-site Layer 2 forwarding failure | VXLAN-to-VXLAN bridging not enabled on BGWs | Enable `vxlan bridging vtep-to-vtep` |
+| BGP sessions established but traffic failed | Control-plane peering alone did not ensure forwarding | Verify underlay, EVPN next-hop resolution, and VXLAN data plane independently |
+
+### Is `bgp redistribute-internal` Required?
+
+No additional `bgp redistribute-internal` configuration was required in the final working lab.
+
+Standard BGP can advertise iBGP-learned routes to eBGP peers, subject to normal BGP policies and route-selection rules.
+
+This must not be confused with redistributing BGP routes into OSPF.
+
+### Final Takeaway
+
+> A healthy BGP EVPN session does not guarantee end-to-end connectivity.
+>
+> Successful Multi-Site EVPN-VXLAN requires three independently functioning components:
+>
+> 1. **Control Plane:** Correct EVPN route advertisements.
+> 2. **Underlay:** Reachable remote VTEP next-hop addresses.
+> 3. **Data Plane:** Correct VXLAN encapsulation and forwarding behavior.
+
+---

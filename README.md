@@ -231,11 +231,63 @@ These are observations from the completed lab, not synthetic test output.
 
 ---
 
-## 🧠 Troubleshooting Lessons
+## 🔍 Multi-Site EVPN-VXLAN DCI: Troubleshooting Lessons
 
-**Single-site:** Confirm OSPF reachability, RR sessions, route targets, VNI mappings, ESI consistency, and DF election.
+During Lab 02, the eBGP EVPN sessions between the Border Gateways were established, but remote endpoint connectivity was initially unsuccessful.
 
-**Multi-site:** Confirm remote VTEP /32 reachability, eBGP IPv4 and EVPN sessions, internal EVPN route export, and `vxlan bridging vtep-to-vtep` on the BGWs.
+The troubleshooting process identified two critical issues affecting the underlay and VXLAN data plane.
+
+### Issue 1: Remote VTEP Next-Hop Unreachable
+
+The EVPN routes retained their originating leaf VTEP addresses because `next-hop-unchanged` was configured on the Border Gateways.
+
+However, Site 1 and Site 2 operated independent OSPF underlay domains.
+
+The remote VTEP `/32` loopbacks were initially unreachable.
+
+**Resolution:**
+
+- Advertised the leaf VTEP `/32` loopbacks through DCI IPv4 eBGP.
+- Redistributed the relevant BGP routes into each site's OSPF underlay.
+- Verified remote VTEP reachability and EVPN next-hop resolution.
+
+| Site | Required Remote VTEP |
+|---|---|
+| Site 1 | `10.255.22.11/32` |
+| Site 2 | `10.255.11.11/32` |
+
+**Result:** Remote EVPN next hops became reachable, allowing inter-site Layer 3 forwarding.
+
+### Issue 2: VXLAN-to-VXLAN Bridging
+
+After Layer 3 connectivity was restored, stretched VLAN 10 traffic still failed across the DCI.
+
+The Border Gateways required VXLAN-to-VXLAN Layer 2 bridging.
+
+**Resolution:**
+
+Enabled the following on both Border Gateways:
+
+```eos
+interface Vxlan1
+   vxlan bridging vtep-to-vtep
+```
+
+**Result:** Layer 2 traffic could traverse the DCI using VNI 10010.
+
+### ✅ Verified Connectivity
+
+| Source | Destination | Result | Technology |
+|---|---|---|---|
+| Host-1 | Slax Linux `172.16.10.3` | ✅ Success, TTL 64 | L2 VXLAN Stretch |
+| Host-1 | Host-2 `172.16.20.2` | ✅ Success, TTL 62 | Symmetric IRB |
+
+> **Key Takeaway:** Established BGP EVPN sessions do not guarantee successful VXLAN forwarding. EVPN route advertisements, underlay next-hop reachability, and VXLAN data-plane forwarding must be verified independently.
+
+**Note:** The current working lab does not require `bgp redistribute-internal` for normal iBGP-to-eBGP EVPN route advertisement.
+
+📖 [Detailed Lab 02 Documentation](02-Multi-Site-EVPN-DCI/README.md)
+
 
 ---
 
