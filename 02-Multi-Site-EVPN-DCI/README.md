@@ -75,10 +75,9 @@ flowchart LR
 1. **Underlay VTEP Reachability (`address-family ipv4` + `redistribute ospf`/`bgp`):**
    * BGP EVPN will not install remote Type-2/Type-5 routes into `vrf PROD` unless the remote VTEP IP (`10.255.11.11/32` and `10.255.22.11/32`) is reachable in the `default` underlay routing table.
    * Advertising each site's OSPF `/32` VTEP loopbacks over `eBGP IPv4` across the DCI link and redistributing BGP into local OSPF solves both BGP next-hop validation and VXLAN outer UDP/4789 packet delivery.
-2. **Route Reflector + Border Gateway Rules:**
-   * **`bgp redistribute-internal`:** Required on Border Gateways so routes learned via iBGP from internal leaves are re-advertised across eBGP EVPN to the remote site.
-   * **`next-hop-unchanged`:** Required on `Site2-BGW` (acting as both Route Reflector and BGW) when advertising reflected leaf EVPN routes over eBGP.
-   * **`vxlan bridging vtep-to-vtep`:** Required under `interface Vxlan1` on Border Gateways so Layer 2 VXLAN frames (`VLAN 10` stretched across sites) can traverse VTEP-to-VTEP without hairpin filtering.
+
+2.  * **`vxlan bridging vtep-to-vtep`:** Required under `interface Vxlan1` on Border Gateways so Layer 2 VXLAN frames (`VLAN 10` stretched across sites) can traverse VTEP-to-VTEP without hairpin filtering.
+
 3. **End-to-End Verification Proof:**
    * **`Host-1` (`172.16.10.1`) → `Linux` (`172.16.10.3`):** `ttl=64` (Pure L2 VNI `10010` bridged across `AS 65001` ↔ `AS 65002`).
    * **`Host-1` (`172.16.10.1`) → `Host-2` (`172.16.20.2`):** `ttl=62` (2-hop Symmetric IRB routed via `L3 VNI 50000` across `AS 65001` ↔ `AS 65002`).
