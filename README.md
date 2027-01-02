@@ -46,6 +46,7 @@ This repository documents two completed BGP EVPN-VXLAN lab designs on **EVE-NG**
 |---|---|---|---|
 | [01 · Single-Site EVPN-VXLAN](01-Single-Site-EVPN-VXLAN/README.md) | AS 65000 Spine-Leaf | Dual RRs, three VTEPs, ESI multihoming, symmetric IRB | ✅ Complete |
 | [02 · Multi-Site EVPN DCI](02-Multi-Site-EVPN-DCI/README.md) | AS 65001 ↔ AS 65002 | eBGP EVPN, BGWs, inter-site L2 stretch and L3 routing | ✅ Complete |
+| [03 · Multi-Site VLAN-to-VNI Mapping](03-Multi-Site-VLAN-to-VNI-Mapping/README.md) | AS 65001 ↔ AS 65002 | VLAN 460 ↔ VNI 46000 ↔ VLAN 1460, EVPN Type-2/Type-3, Layer 2 extension | ✅ Verified |
 
 ---
 
@@ -122,6 +123,40 @@ flowchart LR
     class B1,B2 bgw
     class H1,H2,SL host
 ```
+### 🌐 Lab 03: Multi-Site VLAN-to-VNI Mapping
+
+This experiment demonstrates Layer 2 extension across
+two data centers using different local VLAN IDs.
+
+**Site 1 (AS 65001)**
+- VLAN: 460
+- VNI: 46000
+- Host-3: 172.16.30.101/24
+
+**Site 2 (AS 65002)**
+- VLAN: 1460
+- VNI: 46000
+- Host-4: 172.16.30.201/24
+
+### Verification Results
+
+✅ Bidirectional ICMP connectivity  
+✅ EVPN Type-2 MAC advertisements  
+✅ EVPN Type-3 IMET advertisements  
+✅ Remote MAC learning through VXLAN  
+✅ Layer 2 connectivity without inter-VLAN routing  
+
+### Key Learning
+
+Different local VLAN IDs can participate in the same
+Layer 2 VXLAN service when mapped to a common VNI.
+
+VXLAN uses a 24-bit VNI, providing a larger overlay
+identifier space than traditional 12-bit VLAN IDs.
+
+This does not increase the VLAN limit of an individual switch.
+
+📚 [View Complete Lab 03 Documentation](03-Multi-Site-VLAN-to-VNI-Mapping/README.md)
 
 **DCI:** Site1-BGW Ethernet2 `10.99.0.0/31` ↔ Site2-BGW Ethernet1 `10.99.0.1/31`. The directly connected IPv4 eBGP session and loopback-based multihop EVPN session serve different purposes. The OSPF links shown are underlay paths; VXLAN is an overlay between VTEPs.
 
