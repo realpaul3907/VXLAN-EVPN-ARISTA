@@ -1,0 +1,13 @@
+! Incremental example only; keep existing DCI EVPN and underlay.
+vlan 460
+   name L2-EXTENSION-TEST
+!
+interface Vxlan1
+   vxlan vlan 460 vni 46000
+   vxlan bridging vtep-to-vtep
+!
+router bgp 65001
+   vlan 460
+      rd 10.255.1.12:46000
+      route-target both 65000:46000
+      redistribute learned

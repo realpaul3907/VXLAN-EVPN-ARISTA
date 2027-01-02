@@ -1,0 +1,9 @@
+# VPCS Host-3 on Site1-Leaf Ethernet2
+ip 172.16.30.101/24
+save
+ping 172.16.30.201
+
+# VPCS Host-4 on Site2-Leaf Ethernet2
+ip 172.16.30.201/24
+save
+ping 172.16.30.101

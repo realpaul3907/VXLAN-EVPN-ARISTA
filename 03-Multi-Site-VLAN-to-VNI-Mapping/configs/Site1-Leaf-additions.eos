@@ -1,0 +1,18 @@
+! Incremental example only; retain existing Lab 02 configuration.
+vlan 460
+   name L2-EXTENSION-TEST
+!
+interface Ethernet2
+   description Host-3-VLAN460
+   switchport mode access
+   switchport access vlan 460
+   spanning-tree portfast
+!
+interface Vxlan1
+   vxlan vlan 460 vni 46000
+!
+router bgp 65001
+   vlan 460
+      rd 10.255.1.11:46000
+      route-target both 65000:46000
+      redistribute learned
