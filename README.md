@@ -1,29 +1,18 @@
-<div align="center">
-
 # 🌐 Arista BGP EVPN-VXLAN Labs
 
 **Enterprise Data Center Networking | EVE-NG | Arista vEOS**
 
-Hands-on design, configuration, verification, and troubleshooting of EVPN-VXLAN fabrics.
+Hands-on design, configuration, verification, and troubleshooting of EVPN-VXLAN fabrics, progressing from single-site multihoming to multi-site DCI and independent VLAN-to-VNI mapping.
 
-![EVE-NG](https://img.shields.io/badge/Platform-EVE--NG-2563EB?style=for-the-badge)
-![Arista](https://img.shields.io/badge/Network_OS-Arista_vEOS-16A34A?style=for-the-badge)
-![EVPN](https://img.shields.io/badge/Control_Plane-BGP_EVPN-9333EA?style=for-the-badge)
-![VXLAN](https://img.shields.io/badge/Data_Plane-VXLAN-EA580C?style=for-the-badge)
+![Platform](https://img.shields.io/badge/Platform-EVE--NG-2563eb) ![Network OS](https://img.shields.io/badge/Network%20OS-Arista%20vEOS-16a34a) ![Control Plane](https://img.shields.io/badge/Control%20Plane-BGP%20EVPN-7c3aed) ![Data Plane](https://img.shields.io/badge/Data%20Plane-VXLAN-ea580c) ![Completed Labs](https://img.shields.io/badge/Completed%20Labs-3-brightgreen)
 
-![Labs](https://img.shields.io/badge/Completed_Labs-2-brightgreen)
-
-[Overview](#-project-overview) · [Labs](#-completed-labs) · [Architecture](#-network-architecture) · [EVPN Routes](#-evpn-route-types) · [Verification](#-verification-commands) · [Roadmap](#-future-lab-roadmap)
-
-</div>
-
----
+[Overview](#-project-overview) · [Labs](#-completed-labs) · [Architecture](#-network-architecture) · [Lab 03](#-lab-03-multi-site-vlan-to-vni-mapping) · [EVPN Routes](#-evpn-route-types) · [Verification](#-verification-commands) · [Roadmap](#-future-lab-roadmap)
 
 ## 📌 Project Overview
 
-This repository documents two completed BGP EVPN-VXLAN lab designs on **EVE-NG**, using **five Arista vEOS 4.29.2F switches**, two VPCS hosts, and one Slax Linux endpoint. The same virtual switches are repurposed between labs.
+This repository documents **three completed BGP EVPN-VXLAN experiments** on EVE-NG. Lab 01 is a single-site EVPN fabric. Labs 02 and 03 use the same **five Arista vEOS 4.29.2F switches** in a multi-site design; Lab 03 adds two VPCS endpoints to the working Lab 02 topology.
 
-**Learning objectives:** OSPF underlay, BGP EVPN overlay, VXLAN VTEPs, distributed anycast gateways, symmetric IRB, Ethernet Segment multihoming, and multi-site DCI troubleshooting.
+**Learning objectives:** OSPF underlay, BGP EVPN overlay, VXLAN VTEPs, distributed anycast gateways, symmetric IRB, Ethernet Segment multihoming, multi-site DCI troubleshooting, and Layer 2 VLAN-to-VNI mapping.
 
 ### 🖥️ Lab Environment
 
@@ -31,28 +20,26 @@ This repository documents two completed BGP EVPN-VXLAN lab designs on **EVE-NG**
 |---|---|
 | Network OS | Arista vEOS 4.29.2F |
 | Virtualization | EVE-NG |
-| Switches | 5 × vEOS, 2048 MB RAM each |
-| Endpoints | 2 × VPCS, 1 × Slax Linux |
-| Underlay | OSPF, /31 point-to-point links |
+| Switches | 5 × vEOS, 2048 MB RAM each in the multi-site lab |
+| Endpoints, Labs 01/02 | 2 × VPCS and 1 × Slax Linux |
+| Endpoints, Lab 03 | 4 × VPCS and 1 × Slax Linux |
+| Underlay | OSPF, /31 point-to-point links; DCI IPv4 eBGP |
 | Overlay | BGP EVPN |
 | Data plane | VXLAN, UDP 4789 |
-| Tenant VRF | PROD |
-
----
+| Existing tenant VRF | PROD (L3 VNI 50000) |
+| New Lab 03 service | L2-only VNI 46000, no gateway required |
 
 ## 🧪 Completed Labs
 
 | Lab | Architecture | Highlights | Status |
 |---|---|---|---|
-| [01 · Single-Site EVPN-VXLAN](01-Single-Site-EVPN-VXLAN/README.md) | AS 65000 Spine-Leaf | Dual RRs, three VTEPs, ESI multihoming, symmetric IRB | ✅ Complete |
-| [02 · Multi-Site EVPN DCI](02-Multi-Site-EVPN-DCI/README.md) | AS 65001 ↔ AS 65002 | eBGP EVPN, BGWs, inter-site L2 stretch and L3 routing | ✅ Complete |
-| [03 · Multi-Site VLAN-to-VNI Mapping](03-Multi-Site-VLAN-to-VNI-Mapping/README.md) | AS 65001 ↔ AS 65002 | VLAN 460 ↔ VNI 46000 ↔ VLAN 1460, EVPN Type-2/Type-3, Layer 2 extension | ✅ Verified |
-
----
+| [01 · Single-Site EVPN-VXLAN](01-Single-Site-EVPN-VXLAN/README.md) | AS 65000 spine-leaf | Dual RRs, three VTEPs, ESI multihoming, symmetric IRB | ✅ Complete |
+| [02 · Multi-Site EVPN DCI](02-Multi-Site-EVPN-DCI/README.md) | AS 65001 ↔ AS 65002 | eBGP EVPN, BGWs, inter-site L2 extension and L3 routing | ✅ Complete |
+| [03 · Multi-Site VLAN-to-VNI Mapping](03-Multi-Site-VLAN-to-VNI-Mapping/README.md) | AS 65001 ↔ AS 65002 | VLAN 460 ↔ VNI 46000 ↔ VLAN 1460; EVPN Type-2/3; verified L2 connectivity | ✅ Verified |
 
 ## 🌐 Network Architecture
 
-The diagrams below are **logical overviews**. For detailed interface-level physical topologies, see each lab README. Dashed links indicate logical EVPN control-plane sessions, not physical cables.
+The diagrams are **logical illustrations**, not full physical wiring diagrams. Dashed links indicate EVPN control-plane relationships where shown. Refer to each lab folder for detailed topology and configuration.
 
 ### 🏢 Lab 01: Single-Site EVPN-VXLAN
 
@@ -66,7 +53,6 @@ flowchart TB
     H1["Host-1<br/>172.16.10.1/24<br/>VLAN 10"]
     H2["Host-2<br/>172.16.20.2/24<br/>VLAN 20"]
     SL["Slax Linux<br/>172.16.10.3/24<br/>VLAN 10"]
-
     S1 -.-> L1
     S1 -.-> L2
     S1 -.-> L3
@@ -77,7 +63,6 @@ flowchart TB
     L2 -->|Eth3| H2
     L2 ==>|Po3 / ESI| SL
     L3 ==>|Po3 / ESI| SL
-
     classDef rr fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     classDef leaf fill:#dcfce7,stroke:#16a34a,color:#166534
     classDef host fill:#fef3c7,stroke:#d97706,color:#92400e
@@ -86,15 +71,15 @@ flowchart TB
     class H1,H2,SL host
 ```
 
-**Underlay:** OSPF Area 0, /31 links, MTU 9100. **Overlay:** iBGP EVPN AS 65000, spines as route reflectors. **ESI:** `0011:1111:1111:1111:1101`.
+**Underlay:** OSPF Area 0, /31 links, MTU 9100. **Overlay:** iBGP EVPN AS 65000 with spine route reflectors. **ESI:** `0011:1111:1111:1111:1101`.
 
-> **DF note:** DF election controls designated forwarding of BUM traffic toward the Ethernet Segment. The Non-DF leaf is not necessarily standby for unicast forwarding.
+**DF note:** DF election controls designated forwarding of BUM traffic toward the Ethernet Segment. The Non-DF leaf is not necessarily standby for unicast forwarding.
 
 ### 🌍 Lab 02: Multi-Site EVPN DCI
 
 ```mermaid
 flowchart LR
-    subgraph SITE1["Site 1 - AS 65001"]
+    subgraph SITE1["Site 1 | AS 65001"]
         S1["Site1-Spine<br/>EVPN RR"]
         L1["Site1-Leaf<br/>VTEP: 10.255.11.11"]
         B1["Site1-BGW<br/>VTEP: 10.255.11.12"]
@@ -103,7 +88,7 @@ flowchart LR
         S1 ---|OSPF| B1
         L1 --> H1
     end
-    subgraph SITE2["Site 2 - AS 65002"]
+    subgraph SITE2["Site 2 | AS 65002"]
         B2["Site2-BGW<br/>EVPN RR<br/>VTEP: 10.255.22.12"]
         L2["Site2-Leaf<br/>VTEP: 10.255.22.11"]
         H2["Host-2<br/>172.16.20.2<br/>VLAN 20"]
@@ -113,7 +98,6 @@ flowchart LR
         L2 --> SL
     end
     B1 ==>|"DCI: eBGP EVPN + IPv4"| B2
-
     classDef rr fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     classDef leaf fill:#dcfce7,stroke:#16a34a,color:#166534
     classDef bgw fill:#f3e8ff,stroke:#9333ea,color:#6b21a8
@@ -123,42 +107,8 @@ flowchart LR
     class B1,B2 bgw
     class H1,H2,SL host
 ```
-### 🌐 Lab 03: Multi-Site VLAN-to-VNI Mapping
 
-This experiment demonstrates Layer 2 extension across
-two data centers using different local VLAN IDs.
-
-**Site 1 (AS 65001)**
-- VLAN: 460
-- VNI: 46000
-- Host-3: 172.16.30.101/24
-
-**Site 2 (AS 65002)**
-- VLAN: 1460
-- VNI: 46000
-- Host-4: 172.16.30.201/24
-
-### Verification Results
-
-✅ Bidirectional ICMP connectivity  
-✅ EVPN Type-2 MAC advertisements  
-✅ EVPN Type-3 IMET advertisements  
-✅ Remote MAC learning through VXLAN  
-✅ Layer 2 connectivity without inter-VLAN routing  
-
-### Key Learning
-
-Different local VLAN IDs can participate in the same
-Layer 2 VXLAN service when mapped to a common VNI.
-
-VXLAN uses a 24-bit VNI, providing a larger overlay
-identifier space than traditional 12-bit VLAN IDs.
-
-This does not increase the VLAN limit of an individual switch.
-
-📚 [View Complete Lab 03 Documentation](03-Multi-Site-VLAN-to-VNI-Mapping/README.md)
-
-**DCI:** Site1-BGW Ethernet2 `10.99.0.0/31` ↔ Site2-BGW Ethernet1 `10.99.0.1/31`. The directly connected IPv4 eBGP session and loopback-based multihop EVPN session serve different purposes. The OSPF links shown are underlay paths; VXLAN is an overlay between VTEPs.
+**DCI:** Site1-BGW Ethernet2 `10.99.0.0/31` ↔ Site2-BGW Ethernet1 `10.99.0.1/31`. IPv4 eBGP provides inter-site underlay reachability; EVPN eBGP exchanges overlay reachability. Both sites preserve remote leaf VTEP next-hop reachability.
 
 ### 🔄 Control Plane vs Data Plane
 
@@ -173,51 +123,158 @@ flowchart LR
     class V1,V2 vtep
 ```
 
-- **Underlay:** Routes IP packets between VTEP addresses.
-- **Control plane:** BGP EVPN distributes tenant reachability information.
-- **Data plane:** VXLAN encapsulates tenant traffic between VTEPs.
+- **Underlay:** Routes outer IP packets between VTEP addresses.
+- **Control plane:** BGP EVPN distributes MAC/IP and other tenant reachability.
+- **Data plane:** VXLAN encapsulates Layer 2 frames across the IP network.
 
----
+## 🔁 Lab 03: Multi-Site VLAN-to-VNI Mapping
+
+**Question:** Can two hosts on different local VLAN IDs communicate within the same Layer 2 broadcast domain across data centers?
+
+**Result:** Yes, when both local VLANs map to the same L2 VNI and the EVPN/VXLAN service is correctly extended.
+
+### Lab 03 Addressing and Mapping
+
+| Parameter | Site 1 | Site 2 |
+|---|---|---|
+| AS | 65001 | 65002 |
+| Leaf | Site1-Leaf | Site2-Leaf |
+| VTEP | `10.255.11.11` | `10.255.22.11` |
+| New endpoint | Host-3 | Host-4 |
+| Access port | Ethernet2 | Ethernet2 |
+| IP address | `172.16.30.101/24` | `172.16.30.201/24` |
+| Local VLAN | **460** | **1460** |
+| L2 VNI | **46000** | **46000** |
+| Gateway | Not required | Not required |
+
+### Lab 03: Logical Packet-Flow Diagram
+
+```mermaid
+flowchart LR
+    subgraph DC1["Data Center 1 | AS 65001"]
+        H3["Host-3<br/>172.16.30.101/24"] -->|"Untagged access frame<br/>Ethernet2"| L1["Site1-Leaf<br/>Local VLAN 460<br/>VTEP 10.255.11.11"]
+    end
+    subgraph DCI["IP Underlay / DCI"]
+        VX["VXLAN Overlay<br/>L2 VNI 46000<br/>EVPN Type-2 / Type-3"]
+    end
+    subgraph DC2["Data Center 2 | AS 65002"]
+        L2["Site2-Leaf<br/>Local VLAN 1460<br/>VTEP 10.255.22.11"] -->|"Untagged access frame<br/>Ethernet2"| H4["Host-4<br/>172.16.30.201/24"]
+    end
+    L1 ==>|"VLAN 460 → VNI 46000"| VX
+    VX ==>|"VNI 46000 → VLAN 1460"| L2
+    classDef host fill:#fef3c7,stroke:#d97706,color:#92400e
+    classDef leaf fill:#dcfce7,stroke:#16a34a,color:#166534
+    classDef overlay fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    class H3,H4 host
+    class L1,L2 leaf
+    class VX overlay
+```
+
+This diagram simplifies the multi-site transport. The working BGWs and DCI infrastructure from Lab 02 remain in place; it does **not** imply a dedicated direct cable between the leaves.
+
+### What Happens to the Frame?
+
+1. Host-3 sends an ARP broadcast for `172.16.30.201` within local VLAN 460.
+2. Site1-Leaf associates local VLAN 460 with L2 VNI 46000.
+3. VXLAN carries the inner Ethernet frame over the routed underlay/DCI. EVPN IMET information supports BUM flood membership.
+4. Site2-Leaf decapsulates the VXLAN frame and maps VNI 46000 to its **local VLAN 1460**.
+5. Host-4 receives the frame on its access port and replies. EVPN Type-2 MAC reachability enables subsequent unicast forwarding.
+
+The overlay does **not** require the same 802.1Q VLAN number at both sites. It uses the common VNI to identify the Layer 2 service.
+
+### Example VLAN-to-VNI Configuration
+
+**Site1-Leaf:**
+
+```eos
+interface Vxlan1
+   vxlan vlan 460 vni 46000
+
+router bgp 65001
+   vlan 460
+      rd 10.255.1.11:46000
+      route-target both 65000:46000
+      redistribute learned
+```
+
+**Site2-Leaf:**
+
+```eos
+interface Vxlan1
+   vxlan vlan 1460 vni 46000
+
+router bgp 65002
+   vlan 1460
+      rd 10.255.2.11:46000
+      route-target both 65000:46000
+      redistribute learned
+```
+
+These are **illustrative service excerpts**, not full running-config exports. For all four VTEP service additions, host settings, and detailed verification, see [Lab 03 documentation](03-Multi-Site-VLAN-to-VNI-Mapping/README.md).
+
+### Verified Lab 03 Results
+
+| Verification | Observed evidence |
+|---|---|
+| Host-3 → Host-4 | Five successful replies, TTL 64 |
+| Host-4 → Host-3 | Five successful replies, TTL 64 |
+| EVPN Type-2 | Remote Host-4 MAC `0050.7966.680a` advertised with next hop `10.255.22.11` |
+| EVPN Type-3 | IMET entries for the new service VNI 46000 |
+| Site2-Leaf MAC table | VLAN **1460**: remote Host-3 MAC `0050.7966.6809` via **Vx1** |
+| Site2-Leaf local MAC | VLAN **1460**: Host-4 MAC `0050.7966.680a` via **Et2** |
+
+**Key proof:** The remote Site 1 MAC is learned under **Site 2's local VLAN 1460**, even though its source host belongs to **VLAN 460** at Site 1. TTL 64 is consistent with Layer 2 bridging; the MAC and EVPN evidence strengthen the conclusion.
+
+### Why VXLAN Helps with VLAN Limitations
+
+- An 802.1Q VLAN ID has **12 bits** (normally 1–4094 usable VLAN IDs).
+- A VXLAN VNI has **24 bits**, supporting a much larger logical network identifier space.
+- Local VLAN numbering can differ between VTEPs while mapping to one L2 overlay service.
+- VXLAN **does not increase the VLAN limit on an individual switch**; it separates local VLAN IDs from the wider overlay identifier space.
+
+### Lab 03 Media
+
+![Animated VLAN-to-VNI forwarding flow](03-Multi-Site-VLAN-to-VNI-Mapping/assets/vlan-to-vni-flow.gif)
+
+[Open the Lab 03 topology and configuration](03-Multi-Site-VLAN-to-VNI-Mapping/README.md).
+
+*Visual in this file was generated with Microsoft Copilot.*
 
 ## 📖 EVPN Route Types
 
 | Type | Name | Role |
 |---|---|---|
 | 1 | Ethernet Auto-Discovery | Aliasing and mass withdrawal |
-| 2 | MAC/IP Advertisement | MAC and IP reachability |
-| 3 | Inclusive Multicast Ethernet Tag | BUM membership discovery |
-| 4 | Ethernet Segment | ES discovery and DF election |
+| 2 | MAC/IP Advertisement | MAC reachability and optional MAC/IP binding |
+| 3 | Inclusive Multicast Ethernet Tag (IMET) | BUM flood membership discovery |
+| 4 | Ethernet Segment | Ethernet Segment discovery and DF election |
 | 5 | IP Prefix | IP prefix advertisement |
 
 ### 🧩 Segments and Gateways
 
-| Segment | VLAN | VNI | Gateway / VRF |
+| Segment | Local VLAN(s) | VNI | Gateway / VRF |
 |---|---|---|---|
-| WEB-SERVERS | 10 | 10010 | 172.16.10.254/24 |
-| APP-SERVERS | 20 | 10020 | 172.16.20.254/24 |
-| PROD | L3 | 50000 | Tenant VRF |
+| WEB-SERVERS | 10 | L2 VNI 10010 | `172.16.10.254/24` |
+| APP-SERVERS | 20 | L2 VNI 10020 | `172.16.20.254/24` |
+| PROD | N/A | L3 VNI 50000 | Tenant VRF PROD |
+| LAB03-L2-EXTENSION | 460 (Site 1), 1460 (Site 2) | L2 VNI 46000 | None; L2-only |
 
-**Anycast virtual MAC:** `00:1c:73:00:00:99`.
-
----
+**Anycast virtual MAC for routed services:** `00:1c:73:00:00:99`.
 
 ## 🔧 Verification Commands
 
-<details>
-<summary><b>OSPF underlay</b></summary>
+**OSPF and DCI underlay**
 
-```text
+```eos
 show ip ospf neighbor
 show ip route ospf
 show ip route
+show ip bgp summary
 ```
 
-</details>
+**BGP EVPN**
 
-<details>
-<summary><b>BGP EVPN routes</b></summary>
-
-```text
+```eos
 show bgp evpn summary
 show bgp evpn
 show bgp evpn route-type auto-discovery
@@ -227,137 +284,70 @@ show bgp evpn route-type ethernet-segment
 show bgp evpn route-type ip-prefix
 ```
 
-</details>
+**VXLAN and VTEPs**
 
-<details>
-<summary><b>VXLAN and VTEPs</b></summary>
-
-```text
+```eos
 show vxlan vtep
 show vxlan address-table
-show interfaces vxlan 1
+show interfaces Vxlan1
 show vxlan config-sanity
+show vxlan flood vtep
+show mac address-table
 ```
 
-</details>
+**Multihoming and VRF**
 
-<details>
-<summary><b>Multihoming and VRF</b></summary>
-
-```text
+```eos
 show port-channel summary
 show lacp neighbor
 show bgp evpn route-type ethernet-segment
 show ip route vrf PROD
 ```
 
-</details>
-
----
-
-## ✅ Verified Lab 02 Connectivity
-
-| Source | Destination | Observation | Interpretation |
-|---|---|---|---|
-| Host-1 `172.16.10.1` | Slax `172.16.10.3` | Ping succeeds, TTL 64 | L2 stretch, VNI 10010 |
-| Host-1 `172.16.10.1` | Host-2 `172.16.20.2` | Ping succeeds, TTL 62 | Symmetric IRB, L3 VNI 50000 |
-
-These are observations from the completed lab, not synthetic test output.
-
----
-
-## 🔍 Multi-Site EVPN-VXLAN DCI: Troubleshooting Lessons
-
-During Lab 02, the eBGP EVPN sessions between the Border Gateways were established, but remote endpoint connectivity was initially unsuccessful.
-
-The troubleshooting process identified two critical issues affecting the underlay and VXLAN data plane.
-
-### Issue 1: Remote VTEP Next-Hop Unreachable
-
-The EVPN routes retained their originating leaf VTEP addresses because `next-hop-unchanged` was configured on the Border Gateways.
-
-However, Site 1 and Site 2 operated independent OSPF underlay domains.
-
-The remote VTEP `/32` loopbacks were initially unreachable.
-
-**Resolution:**
-
-- Advertised the leaf VTEP `/32` loopbacks through DCI IPv4 eBGP.
-- Redistributed the relevant BGP routes into each site's OSPF underlay.
-- Verified remote VTEP reachability and EVPN next-hop resolution.
-
-| Site | Required Remote VTEP |
-|---|---|
-| Site 1 | `10.255.22.11/32` |
-| Site 2 | `10.255.11.11/32` |
-
-**Result:** Remote EVPN next hops became reachable, allowing inter-site Layer 3 forwarding.
-
-### Issue 2: VXLAN-to-VXLAN Bridging
-
-After Layer 3 connectivity was restored, stretched VLAN 10 traffic still failed across the DCI.
-
-The Border Gateways required VXLAN-to-VXLAN Layer 2 bridging.
-
-**Resolution:**
-
-Enabled the following on both Border Gateways:
+**Lab 03 checks**
 
 ```eos
-interface Vxlan1
-   vxlan bridging vtep-to-vtep
+show vlan 460
+show vlan 1460
+show bgp evpn route-type mac-ip
+show bgp evpn route-type imet
+show mac address-table
+show vxlan address-table
 ```
 
-**Result:** Layer 2 traffic could traverse the DCI using VNI 10010.
+On Site1-Leaf, verify remote VTEP `10.255.22.11` is reachable; on Site2-Leaf, verify `10.255.11.11` is reachable. Use the appropriate per-device commands for each VLAN.
 
-### ✅ Verified Connectivity
+## 🛠️ Key Troubleshooting Lessons
 
-| Source | Destination | Result | Technology |
-|---|---|---|---|
-| Host-1 | Slax Linux `172.16.10.3` | ✅ Success, TTL 64 | L2 VXLAN Stretch |
-| Host-1 | Host-2 `172.16.20.2` | ✅ Success, TTL 62 | Symmetric IRB |
+1. **EVPN route visibility is not enough.** Remote VTEP next-hop addresses must also be reachable through the underlay.
+2. **BGW behavior matters.** The Lab 02 design required `vxlan bridging vtep-to-vtep` for its VXLAN-to-VXLAN L2 forwarding path.
+3. **Route reflectors distribute reachability; they do not replace the data plane.** Inspect both EVPN routes and VXLAN forwarding tables.
+4. **Symmetric IRB is different from L2 stretching.** Lab 03 has no inter-VLAN routing and no additional L3 VNI.
+5. **Match route targets for the same EVPN service.** Different route distinguishers identify separate advertisements; matching RTs enable import/export policy for the shared L2 service.
 
-> **Key Takeaway:** Established BGP EVPN sessions do not guarantee successful VXLAN forwarding. EVPN route advertisements, underlay next-hop reachability, and VXLAN data-plane forwarding must be verified independently.
+## 🗺️ Future Lab Roadmap
 
-**Note:** The current working lab does not require `bgp redistribute-internal` for normal iBGP-to-eBGP EVPN route advertisement.
+- [x] Single-site EVPN-VXLAN with multihoming and symmetric IRB
+- [x] Multi-site EVPN DCI with inter-site L2 and L3 reachability
+- [x] Multi-site VLAN-to-VNI mapping with different local VLAN IDs
+- [ ] Capture and annotate VXLAN UDP/4789 packet headers in Wireshark
+- [ ] Explore failure scenarios for VTEP reachability and BUM flooding
+- [ ] Extend validation with additional EVPN route and forwarding checks
 
-📖 [Detailed Lab 02 Documentation](02-Multi-Site-EVPN-DCI/README.md)
-
-
----
-
-## 🚀 Future Lab Roadmap
-
-| Lab | Focus | Status |
-|---|---|---|
-| 03 | EVPN multihoming failure recovery | Planned |
-| 04 | EVPN Type-5 deep dive | Planned |
-| 05 | Route Target troubleshooting | Planned |
-| 06 | VXLAN MTU and fragmentation | Planned |
-| 07 | EVPN control-plane troubleshooting | Planned |
-| 08 | Multi-site DCI resiliency | Planned |
-
----
-
-## 📚 Repository Structure
+## 📚 Repository Organization
 
 ```text
 VXLAN-EVPN-ARISTA/
-├── README.md
 ├── 01-Single-Site-EVPN-VXLAN/
 │   └── README.md
-└── 02-Multi-Site-EVPN-DCI/
-    └── README.md
+├── 02-Multi-Site-EVPN-DCI/
+│   └── README.md
+├── 03-Multi-Site-VLAN-to-VNI-Mapping/
+│   ├── README.md
+│   ├── configs/
+│   ├── evidence/
+│   └── assets/
+└── README.md
 ```
 
-## 👨‍💻 Author
-
-[realpaul3907 on GitHub](https://github.com/realpaul3907)
-
----
-
-<div align="center">
-
-**⭐ From single-site Spine-Leaf fabrics to multi-site EVPN-VXLAN DCI**
-
-</div>
+> **Scope:** This repository is a learning and verification portfolio. Some device excerpts are illustrative; consult the individual lab notes for verified observations and configuration provenance.
