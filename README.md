@@ -1,12 +1,25 @@
+<div align="center">
+
 # 🌐 Arista BGP EVPN-VXLAN Labs
 
-**Enterprise Data Center Networking | EVE-NG | Arista vEOS**
+**Enterprise Data Center Networking · EVE-NG · Arista vEOS**
 
-Hands-on design, configuration, verification, and troubleshooting of EVPN-VXLAN fabrics, progressing from single-site multihoming to multi-site DCI and independent VLAN-to-VNI mapping.
+Hands-on EVPN-VXLAN design, configuration, verification, and troubleshooting across three labs.
 
 ![Platform](https://img.shields.io/badge/Platform-EVE--NG-2563eb) ![Network OS](https://img.shields.io/badge/Network%20OS-Arista%20vEOS-16a34a) ![Control Plane](https://img.shields.io/badge/Control%20Plane-BGP%20EVPN-7c3aed) ![Data Plane](https://img.shields.io/badge/Data%20Plane-VXLAN-ea580c) ![Completed Labs](https://img.shields.io/badge/Completed%20Labs-3-brightgreen)
 
-[Overview](#-project-overview) · [Labs](#-completed-labs) · [Architecture](#-network-architecture) · [Lab 03](#-lab-03-multi-site-vlan-to-vni-mapping) · [EVPN Routes](#-evpn-route-types) · [Verification](#-verification-commands) · [Roadmap](#-future-lab-roadmap)
+</div>
+
+## 🧭 Quick Navigation
+
+| Start here | Architecture | Technical reference |
+|:---|:---|:---|
+| [Overview](#-project-overview) | [Lab 01](#-lab-01-single-site-evpn-vxlan) | [EVPN Route Types](#-evpn-route-types) |
+| [Completed Labs](#-completed-labs) | [Lab 02](#-lab-02-multi-site-evpn-dci) | [Verification Commands](#-verification-commands) |
+| [Repository Structure](#-repository-organization) | [Lab 03: VLAN-to-VNI](#-lab-03-multi-site-vlan-to-vni-mapping) | [Troubleshooting](#-key-troubleshooting-lessons) |
+| [Roadmap](#-future-lab-roadmap) | [Control vs Data Plane](#-control-plane-vs-data-plane) | [Segments and Gateways](#-segments-and-gateways) |
+
+---
 
 ## 📌 Project Overview
 
@@ -263,7 +276,7 @@ These are **illustrative service excerpts**, not full running-config exports. Fo
 
 ## 🔧 Verification Commands
 
-**OSPF and DCI underlay**
+### OSPF and DCI underlay
 
 ```eos
 show ip ospf neighbor
@@ -272,7 +285,7 @@ show ip route
 show ip bgp summary
 ```
 
-**BGP EVPN**
+### BGP EVPN
 
 ```eos
 show bgp evpn summary
@@ -284,7 +297,7 @@ show bgp evpn route-type ethernet-segment
 show bgp evpn route-type ip-prefix
 ```
 
-**VXLAN and VTEPs**
+### VXLAN and VTEPs
 
 ```eos
 show vxlan vtep
@@ -295,7 +308,7 @@ show vxlan flood vtep
 show mac address-table
 ```
 
-**Multihoming and VRF**
+### Multihoming and VRF
 
 ```eos
 show port-channel summary
@@ -304,7 +317,7 @@ show bgp evpn route-type ethernet-segment
 show ip route vrf PROD
 ```
 
-**Lab 03 checks**
+### Lab 03 checks
 
 ```eos
 show vlan 460
